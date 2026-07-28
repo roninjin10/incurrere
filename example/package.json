@@ -1,0 +1,20 @@
+{
+  "name": "deployctl",
+  "version": "1.0.0",
+  "type": "module",
+  "bin": { "deployctl": "./dist/cli.js" },
+  "scripts": {
+    "dev": "bun ./cli.ts",
+    "generate": "incurrere generate ./commands",
+    "check": "incurrere check ./commands",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "incur": "^0.4.20",
+    "incurrere": "file:..",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}
