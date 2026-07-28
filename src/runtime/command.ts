@@ -40,7 +40,8 @@ export type CommandOptions<command> =
 export type CommandOutput<command> =
   OutputSchemaOf<command> extends AnyOutputSchema ? z.output<OutputSchemaOf<command>> : unknown
 
-type RegisteredPath = keyof Register & string
+type RegisteredPath = Exclude<keyof Register & string, '/'>
+type CtaPath = RegisteredPath | '/'
 
 export type CtaExtra<path extends RegisteredPath> = {
   args?: Partial<CommandArgs<Register[path]>> | undefined
@@ -64,7 +65,18 @@ export type CommandContext<
 > = {
   agent: boolean
   args: InferObject<args>
-  cta<const path extends RegisteredPath>(path: path, extra?: CtaExtra<path>): CtaEntry
+  cta<const path extends string>(
+    path: path extends CtaPath ? path : never,
+    extra?: path extends RegisteredPath
+      ? CtaExtra<NoInfer<path>>
+      : path extends '/'
+        ? {
+            args?: Record<string, unknown> | undefined
+            description?: string | undefined
+            options?: Record<string, unknown> | undefined
+          }
+        : never,
+  ): CtaEntry
   ctx: FoldMiddlewareContext<middlewares>
   displayName: string
   env: InferObject<env>
@@ -145,7 +157,16 @@ export type Command<
   options extends AnyObjectSchema | undefined = undefined,
   output extends AnyOutputSchema | undefined = undefined,
   middlewares extends readonly Middleware<any>[] = readonly [],
-> = CommandConfig<args, env, options, output, middlewares> & {
+> = {
+  aliases?: readonly string[] | undefined
+  args?: args | undefined
+  description?: string | undefined
+  env?: env | undefined
+  isDefault?: boolean | undefined
+  middleware?: middlewares | undefined
+  options?: options | undefined
+  output?: output | undefined
+  run(context: any): unknown
   readonly [commandTypes]: {
     args: args
     env: env

@@ -1,5 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import { relative, resolve } from 'node:path'
+import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { isCommandFile } from './scan.ts'
 
 export const COMMAND_SCAFFOLD = `import { createCommand, z } from 'incurrere'
@@ -12,7 +12,7 @@ export const Command = createCommand({
 
 function isInside(parent: string, child: string): boolean {
   const path = relative(resolve(parent), resolve(child))
-  return path === '' || (!path.startsWith('..') && !path.startsWith('/'))
+  return path === '' || (!isAbsolute(path) && path !== '..' && !path.startsWith(`..${sep}`))
 }
 
 export async function scaffoldCommand(filePath: string, commandsDir?: string): Promise<boolean> {

@@ -89,9 +89,9 @@ export function createCli<const routes extends Routes>(
     const cli = (
       rootDefinition
         ? IncurCli.create(name, {
-            description: options.description,
             version: options.version,
             ...rootDefinition,
+            description: options.description ?? rootDefinition.description,
           } as any)
         : IncurCli.create(name, {
             description: options.description,
@@ -319,18 +319,18 @@ export function createMiddlewareBaseContext(context: any): MiddlewareBaseContext
     displayName: context.displayName ?? context.name ?? '',
     env: context.env ?? {},
     error(message) {
-      return context.error
+      return (context.error
         ? context.error({ code: 'ERROR', message })
-        : ({ [incurSentinel]: 'error', code: 'ERROR', message } as never)
+        : ({ [incurSentinel]: 'error', code: 'ERROR', message } as never)) as never
     },
     format: context.format ?? 'json',
     formatExplicit: context.formatExplicit ?? true,
     globals: context.globals ?? {},
     name: context.name ?? '',
     ok(value) {
-      return context.ok
+      return (context.ok
         ? context.ok(value)
-        : ({ [incurSentinel]: 'ok', data: value } as never)
+        : ({ [incurSentinel]: 'ok', data: value } as never)) as never
     },
     request: context.request,
     version: context.version,
@@ -341,7 +341,9 @@ function resolveRoute(
   routes: Route[],
   argv: string[],
 ): { argv: string[]; route: Route } | undefined {
-  const commandTokens = argv.slice(0, argv.findIndex((token) => token.startsWith('-')) >>> 0)
+  const filtered = stripExecutionFlags(argv)
+  const firstFlag = filtered.findIndex((token) => token.startsWith('-'))
+  const commandTokens = firstFlag === -1 ? filtered : filtered.slice(0, firstFlag)
   const candidates = routes
     .filter((route) => route.path !== '/')
     .flatMap((route) => {
@@ -401,4 +403,28 @@ function isFetchDiscovery(pathname: string) {
 
 function splitPath(path: string) {
   return path.split('/').filter(Boolean)
+}
+
+function stripExecutionFlags(argv: string[]) {
+  const withoutValue = new Set(['--full-output', '--json', '--token-count'])
+  const withValue = new Set([
+    '--filter-output',
+    '--format',
+    '--token-limit',
+    '--token-offset',
+  ])
+  const result: string[] = []
+
+  for (let index = 0; index < argv.length; index++) {
+    const token = argv[index]!
+    if (withoutValue.has(token)) continue
+    if (withValue.has(token)) {
+      index++
+      continue
+    }
+    if ([...withValue].some((flag) => token.startsWith(`${flag}=`))) continue
+    result.push(token)
+  }
+
+  return result
 }

@@ -39,6 +39,7 @@ export async function scanCommands(commandsDir: string): Promise<CommandFile[]> 
   const absoluteCommandsDir = resolve(commandsDir)
   const matches = await glob('**/*.ts', {
     cwd: absoluteCommandsDir,
+    dot: true,
     onlyFiles: true,
   })
 

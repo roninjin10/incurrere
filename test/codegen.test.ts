@@ -38,6 +38,7 @@ describe('scanCommands', () => {
     const commands = await scanCommands(commandsDir)
 
     expect(commands.map(({ relativePath, routePath }) => [relativePath, routePath])).toEqual([
+      ['.visible.ts', '/.visible'],
       ['deploy.ts', '/deploy'],
       ['dns-records.ts', '/dns-records'],
       ['domains/index.ts', '/domains'],
@@ -103,6 +104,24 @@ describe('route emission', () => {
     const first = await readFile(outFile, 'utf8')
     expect((await emitRoutes(commandsDir, outFile)).changed).toBe(false)
     expect(await readFile(outFile, 'utf8')).toBe(first)
+  })
+
+  test('never scans a custom output file inside the commands directory', async () => {
+    const directory = await temporaryDirectory('nested-out')
+    const commandsDir = join(directory, 'commands')
+    await mkdir(commandsDir)
+    await writeFile(
+      join(commandsDir, 'hello.ts'),
+      `export const Command = createCommand({ description: 'Hello' })\n`,
+    )
+    const outFile = join(commandsDir, 'routes.gen.ts')
+
+    await emitRoutes(commandsDir, outFile)
+    const second = await emitRoutes(commandsDir, outFile)
+
+    expect(second.changed).toBe(false)
+    expect(second.source).toContain("path: '/hello'")
+    expect(second.source).not.toContain("path: '/routes.gen'")
   })
 })
 

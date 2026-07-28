@@ -56,7 +56,7 @@ type HandlerContext<handler extends (...args: any[]) => any> =
 export function createMiddleware<
   const handler extends (context: MiddlewareContext, next: MiddlewareNext) => any,
 >(handler: handler): Middleware<HandlerContext<handler>> {
-  return handler as Middleware<HandlerContext<handler>>
+  return handler as unknown as Middleware<HandlerContext<handler>>
 }
 
 export type MiddlewareExtension<middleware> =

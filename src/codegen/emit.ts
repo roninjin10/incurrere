@@ -33,17 +33,28 @@ function compareRoutes(left: GeneratedRoute, right: GeneratedRoute): number {
 }
 
 function quote(value: string): string {
-  return `'${value
-    .replaceAll('\\', '\\\\')
-    .replaceAll("'", "\\'")
-    .replaceAll('\b', '\\b')
-    .replaceAll('\f', '\\f')
-    .replaceAll('\n', '\\n')
-    .replaceAll('\r', '\\r')
-    .replaceAll('\t', '\\t')
-    .replaceAll('\v', '\\v')
-    .replaceAll('\u2028', '\\u2028')
-    .replaceAll('\u2029', '\\u2029')}'`
+  let quoted = "'"
+
+  for (const character of value) {
+    if (character === '\\') quoted += '\\\\'
+    else if (character === "'") quoted += "\\'"
+    else if (character === '\b') quoted += '\\b'
+    else if (character === '\f') quoted += '\\f'
+    else if (character === '\n') quoted += '\\n'
+    else if (character === '\r') quoted += '\\r'
+    else if (character === '\t') quoted += '\\t'
+    else if (character === '\v') quoted += '\\v'
+    else {
+      const codePoint = character.codePointAt(0) ?? 0
+      if (codePoint < 0x20 || codePoint === 0x7f)
+        quoted += `\\x${codePoint.toString(16).padStart(2, '0')}`
+      else if (codePoint === 0x2028 || codePoint === 0x2029)
+        quoted += `\\u${codePoint.toString(16)}`
+      else quoted += character
+    }
+  }
+
+  return `${quoted}'`
 }
 
 function importPath(outFile: string, commandFile: string): string {
@@ -61,8 +72,14 @@ function renderMeta(metadata: CommandMetadata): string {
   return properties.length === 0 ? '{}' : `{ ${properties.join(', ')} }`
 }
 
-export async function collectRoutes(commandsDir: string): Promise<GeneratedRoute[]> {
-  const files = await scanCommands(commandsDir)
+export async function collectRoutes(
+  commandsDir: string,
+  excludeFile?: string,
+): Promise<GeneratedRoute[]> {
+  const excluded = excludeFile === undefined ? undefined : resolve(excludeFile)
+  const files = (await scanCommands(commandsDir)).filter(
+    (file) => excluded === undefined || resolve(file.absolutePath) !== excluded,
+  )
   const routes = await Promise.all(
     files.map(async (file) => ({
       ...file,
@@ -117,7 +134,7 @@ export async function renderRoutes(
   commandsDir: string,
   outFile = defaultRoutesFile(commandsDir),
 ): Promise<string> {
-  return buildRoutesSource(await collectRoutes(commandsDir), outFile)
+  return buildRoutesSource(await collectRoutes(commandsDir, outFile), outFile)
 }
 
 async function readExisting(filePath: string): Promise<string | undefined> {

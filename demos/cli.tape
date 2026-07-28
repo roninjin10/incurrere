@@ -5,6 +5,11 @@ Set Height 650
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 40ms
 
+Hide
+Type "cd example && clear"
+Enter
+Show
+
 Type "bun cli.ts --help"
 Enter
 Sleep 3.5s

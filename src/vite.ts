@@ -1,4 +1,4 @@
-import { relative, resolve } from 'node:path'
+import { isAbsolute, relative, resolve, sep } from 'node:path'
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite'
 import { emitRoutes } from './codegen/emit.ts'
 import { scaffoldCommand } from './codegen/scaffold.ts'
@@ -12,7 +12,7 @@ export interface IncurrereOptions {
 
 function isInside(parent: string, child: string): boolean {
   const path = relative(parent, child)
-  return path === '' || (!path.startsWith('..') && !path.startsWith('/'))
+  return path === '' || (!isAbsolute(path) && path !== '..' && !path.startsWith(`..${sep}`))
 }
 
 export function incurrere(options: IncurrereOptions): Plugin {
@@ -46,6 +46,7 @@ export function incurrere(options: IncurrereOptions): Plugin {
   }
 
   const isWatchedCommand = (filePath: string) => {
+    if (resolve(filePath) === outFile) return false
     if (!isInside(commandsDir, filePath)) return false
     const commandPath = relative(commandsDir, filePath).replaceAll('\\', '/')
     return isCommandFile(commandPath)
