@@ -62,10 +62,7 @@ export const Command = createCommand({
   async run(c) {
     // c.args, c.options, c.env: typed from the schemas above — zero annotations
     const url = `https://${c.args.env}.example.com`
-    return c.ok({ url, duration: 3.2 }, {
-      // typed against the generated registry: wrong path or args = compile error
-      cta: [c.cta('/domains/list', { description: 'See attached domains' })],
-    })
+    return c.ok({ url, duration: 3.2 })
   },
 })
 ```
@@ -83,10 +80,14 @@ serve('deployctl', {
 })
 ```
 
+Generate `routes.gen.ts` before starting the CLI. The command simulates a deployment locally and returns an example URL, so the dummy token below is sufficient.
+
 ```sh
-$ bun cli.ts deploy production --force
-$ bun cli.ts deploy --llms        # agent-readable schema, straight from incur
-$ bun cli.ts deploy production --json
+bunx incurrere generate ./commands
+bunx incurrere check ./commands
+bun cli.ts deploy --llms
+DEPLOY_TOKEN=demo bun cli.ts deploy production --force
+DEPLOY_TOKEN=demo bun cli.ts deploy production --json
 ```
 
 Everything incur gives you — `--format`, `--json`, `--llms`, `--schema`, TOON output, MCP — works unchanged: the manifest is folded into a regular `Cli.create().command()` tree at startup.
@@ -147,7 +148,7 @@ Only the surfaces that genuinely need whole-CLI knowledge use it:
 - **Programmatic calls** — `createCaller(routes)` gives `await cli('/domains/add', { args: { name: 'acme.com' } })` with typed input *and* output per path. Perfect for tests.
 - **HTTP** — `createCli(...).fetch` serves the same tree over HTTP (plus MCP); a typed fetch client comes from the same registry.
 
-**No drift, by construction.** Manifest and registry are one generated file; `incurrere check` in CI (regenerate + diff) guarantees the types can never disagree with the folder.
+**No drift, by construction.** Manifest and registry are one generated file; `incurrere check ./commands` in CI (regenerate + diff) guarantees the types can never disagree with the folder.
 
 ## Scaffolding: create a file, get a command
 
